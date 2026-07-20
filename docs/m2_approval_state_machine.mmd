@@ -1,0 +1,33 @@
+stateDiagram-v2
+    [*] --> ProjectCreated
+
+    ProjectCreated --> Planning: Agent starts planning
+    Planning --> InProgress: Tasks planned
+    InProgress --> AwaitingApproval: PR created, waiting for user
+    InProgress --> Failed: Planning or execution error
+
+    AwaitingApproval --> Approved: User approves PR
+    AwaitingApproval --> Rejected: User rejects PR
+    AwaitingApproval --> TimedOut: Approval timeout (24h)
+    AwaitingApproval --> AwaitingApproval: Re-notify (2h timeout)
+
+    Approved --> Merged: PR merged
+    Rejected --> Closed: PR closed
+    TimedOut --> Parked: Project parked
+
+    Merged --> [*]
+    Closed --> [*]
+    Parked --> [*]
+    Failed --> [*]
+
+    state ProjectCreated : Initial state when a project is created.
+    state Planning : Agent is generating tasks based on the goal.
+    state InProgress : Agent is executing tasks sequentially.
+    state AwaitingApproval : Project status: "awaiting_approval".\nTelegram message sent with PR link.\nUser can reply "approve" or "reject".
+    state Approved : Project status: "approved".\nAgent attempts to merge PR.
+    state Rejected : Project status: "rejected".\nAgent attempts to close PR.
+    state TimedOut : Project status: "timed_out".\nAfter 24h, project is parked.
+    state Parked : Project is no longer active and requires manual intervention.
+    state Failed : Error occurred during planning or execution.
+    state Merged : PR successfully merged.
+    state Closed : PR successfully closed.

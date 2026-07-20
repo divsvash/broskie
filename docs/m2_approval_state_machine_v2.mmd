@@ -1,0 +1,49 @@
+stateDiagram-v2
+    [*] --> ProjectCreated
+
+    ProjectCreated --> Planning: Agent starts planning
+    Planning --> InProgress: Tasks planned
+    Planning --> Failed: Planning error
+
+    InProgress --> AwaitingApproval: At least one task succeeded (PR created)
+    InProgress --> Failed: All tasks failed (No PR)
+    InProgress --> AwaitingApproval: Partial success (Some tasks failed, PR created)
+
+    AwaitingApproval --> Approved: User approves (Guard: status == awaiting_approval)
+    AwaitingApproval --> Rejected: User rejects (Guard: status == awaiting_approval)
+    AwaitingApproval --> TimedOut: 24h timeout (Guard: status == awaiting_approval)
+    AwaitingApproval --> AwaitingApproval: Re-notify (2h timeout)
+
+    Approved --> Merged: PR merge success
+    Approved --> Failed: PR merge error
+
+    Rejected --> Closed: PR close success
+    Rejected --> Failed: PR close error
+
+    TimedOut --> Parked: Project parked
+
+    Merged --> [*]
+    Closed --> [*]
+    Parked --> [*]
+    Failed --> [*]
+
+    note over InProgress
+        M2 Improvement: Distinguish partial success.
+        If partial, Telegram message should note failures.
+    end note
+
+    note over AwaitingApproval
+        Idempotency Guard: Webhook handler must check
+        if status is still 'awaiting_approval' before
+        transitioning to Approved/Rejected.
+    end note
+
+    note over Approved
+        New Phase: resume_project(project_id, "approve")
+        handles the GitHub merge.
+    end note
+
+    note over Rejected
+        New Phase: resume_project(project_id, "reject")
+        handles the GitHub close.
+    end note
